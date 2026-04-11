@@ -20,6 +20,7 @@
         .tab-active { border-bottom: 2px solid var(--teal-400); color: var(--teal-400); }
         .tab-inactive { border-bottom: 2px solid transparent; color: #94a3b8; }
         .tab-inactive:hover { color: #f8fafc; border-bottom: 2px solid #334155; }
+        .data-unfolded { background: rgba(15, 23, 42, 0.9); }
     </style>
 </head>
 <body class="p-4 md:p-8">
@@ -45,6 +46,7 @@
                     <button onclick="logout()" class="text-[10px] text-red-500 hover:text-red-400 font-bold uppercase transition-colors">Terminate Session</button>
                 </div>
             </div>
+            
             <div class="flex gap-6 font-mono text-xs uppercase tracking-widest font-bold">
                 <button onclick="switchView('personal')" id="tab-personal" class="pb-2 tab-active transition-all"><i class="fa-solid fa-screwdriver-wrench mr-2"></i>My Garage</button>
                 <button onclick="switchView('fleet')" id="tab-fleet" class="pb-2 tab-inactive transition-all"><i class="fa-solid fa-satellite-dish mr-2"></i>Fleet Status</button>
@@ -64,12 +66,14 @@
                             <option value="Chain">Drivetrain / Chain Service</option>
                             <option value="Brakes">Braking System</option>
                         </select>
-                        <input type="text" id="m-product" placeholder="Product Spec (e.g. Shell Advance)" class="input-dark">
+                        <input type="text" id="m-product" placeholder="Product Spec (e.g. Motul 300V)" class="input-dark">
+                        
                         <div class="dropzone-container mt-2">
                             <input type="file" id="m-file" class="file-input-hidden" accept="image/*" onchange="updateFileName(this)">
                             <i id="upload-icon" class="fa-solid fa-cloud-arrow-up text-slate-500 text-2xl mb-2 transition-colors"></i>
                             <p id="file-name-display" class="text-[10px] text-slate-400 font-mono uppercase tracking-widest">Select Documentation</p>
                         </div>
+
                         <button id="commit-btn" onclick="submitLog()" class="w-full bg-teal-600 hover:bg-teal-500 py-3 rounded font-bold text-xs uppercase tracking-widest transition mt-2">Commit to Cloud</button>
                     </div>
                 </div>
@@ -78,20 +82,10 @@
             <div class="lg:col-span-8">
                 <div class="glass-card overflow-hidden">
                     <div class="p-4 border-b border-slate-800 bg-slate-900/50">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">My Service History</h3>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Detailed Service History</h3>
                     </div>
-                    <table class="w-full text-left border-collapse">
-                        <thead class="bg-slate-800/50 text-[10px] uppercase font-bold text-slate-400 font-mono">
-                            <tr>
-                                <th class="p-4">Date</th>
-                                <th class="p-4">Machine</th>
-                                <th class="p-4">Service</th>
-                                <th class="p-4">Odometer</th>
-                                <th class="p-4 text-center">Data</th>
-                            </tr>
-                        </thead>
-                        <tbody id="personal-log-body" class="text-sm font-mono divide-y divide-slate-800"></tbody>
-                    </table>
+                    <div id="personal-log-container" class="divide-y divide-slate-800 max-h-[600px] overflow-y-auto">
+                        </div>
                 </div>
             </div>
         </div>
@@ -102,17 +96,7 @@
                 <div class="p-4 border-b border-slate-800 bg-slate-900/50">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Global Telemetry Stream</h3>
                 </div>
-                <table class="w-full text-left border-collapse">
-                    <thead class="bg-slate-800/50 text-[10px] uppercase font-bold text-slate-400 font-mono">
-                        <tr>
-                            <th class="p-4">Date</th>
-                            <th class="p-4">Rider</th>
-                            <th class="p-4">Service</th>
-                            <th class="p-4 text-center">Data</th>
-                        </tr>
-                    </thead>
-                    <tbody id="fleet-log-body" class="text-sm font-mono divide-y divide-slate-800"></tbody>
-                </table>
+                <div id="fleet-log-container" class="divide-y divide-slate-800"></div>
             </div>
         </div>
     </div>
@@ -162,24 +146,10 @@
         function updateFileName(input) {
             const display = document.getElementById('file-name-display');
             const icon = document.getElementById('upload-icon');
-            if (input.files && input.files.length > 0) {
+            if (input.files.length > 0) {
                 display.innerText = input.files[0].name;
                 display.classList.replace('text-slate-400', 'text-teal-400');
                 icon.classList.replace('text-slate-500', 'text-teal-400');
-            } else {
-                display.innerText = 'Select Documentation';
-                display.classList.replace('text-teal-400', 'text-slate-400');
-                icon.classList.replace('text-teal-400', 'text-slate-500');
-            }
-        }
-
-        function toggleRow(id) {
-            const detailRow = document.getElementById(`details-${id}`);
-            const icon = document.getElementById(`icon-${id}`);
-            if (detailRow.classList.contains('hidden')) {
-                detailRow.classList.remove('hidden'); icon.classList.add('rotate-180');
-            } else {
-                detailRow.classList.add('hidden'); icon.classList.remove('rotate-180');
             }
         }
 
@@ -187,8 +157,10 @@
             const btn = document.getElementById('commit-btn');
             const bike = document.getElementById('m-bike').value.trim();
             const odo = document.getElementById('m-odo').value.trim();
+            
             if (!bike || !odo) return alert("Validation Error: Machine Model and Odometer are required.");
-            btn.innerText = "TRANSMITTING..."; btn.disabled = true; btn.classList.add('opacity-50', 'cursor-wait');
+            
+            btn.innerText = "TRANSMITTING..."; btn.disabled = true; btn.classList.add('opacity-50');
 
             try {
                 const user = (await supabaseClient.auth.getUser()).data.user;
@@ -197,86 +169,98 @@
 
                 if (file) {
                     const path = `docs/${user.id}/${Date.now()}_${file.name}`;
-                    const { data, error: storageError } = await supabaseClient.storage.from('maintenance').upload(path, file);
-                    if (storageError) throw new Error("Storage Upload Failed: " + storageError.message);
+                    const { data } = await supabaseClient.storage.from('maintenance').upload(path, file);
                     if (data) url = supabaseClient.storage.from('maintenance').getPublicUrl(path).data.publicUrl;
                 }
 
-                const { error: dbError } = await supabaseClient.from('moto_logs').insert([{
+                const { error } = await supabaseClient.from('moto_logs').insert([{
                     user_id: user.id,
                     email: user.email,
-                    bike_model: bike, // Schema Fix
-                    odometer: parseInt(odo), // Schema Fix
-                    service_type: document.getElementById('m-type').value, // Schema Fix
-                    product_name: document.getElementById('m-product').value, // Schema Fix
+                    bike_model: bike, // Schema alignment
+                    odometer: parseInt(odo), // Schema alignment
+                    service_type: document.getElementById('m-type').value,
+                    product_name: document.getElementById('m-product').value,
                     doc_url: url
                 }]);
-                if (dbError) throw new Error("Database Sync Failed: " + dbError.message);
-                document.getElementById('m-bike').value = ''; document.getElementById('m-odo').value = '';
-                document.getElementById('m-product').value = ''; document.getElementById('m-file').value = '';
-                updateFileName(document.getElementById('m-file'));
-                fetchLogs();
+
+                if (error) throw error;
+                location.reload();
             } catch (err) {
-                console.error(err); alert(err.message);
+                alert("Database Sync Failed: " + err.message);
             } finally {
-                btn.innerText = "COMMIT TO CLOUD"; btn.disabled = false; btn.classList.remove('opacity-50', 'cursor-wait');
+                btn.innerText = "COMMIT TO CLOUD"; btn.disabled = false;
             }
         }
 
         async function fetchLogs() {
-            const { data: logs, error } = await supabaseClient.from('moto_logs').select('*').order('created_at', { ascending: false });
-            if (error) return console.error("Fetch Error:", error);
-            globalTelemetryData = logs; renderAll();
-        }
-
-        function generateExpandedRow(log, prefix, colSpan) {
-            const time = new Date(log.created_at).toLocaleTimeString();
-            const date = new Date(log.created_at).toLocaleDateString();
-            return `
-                <tr id="details-${prefix}-${log.id}" class="hidden bg-slate-900 border-b border-slate-800">
-                    <td colspan="${colSpan}" class="p-6">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs font-mono">
-                            <div class="space-y-3 text-slate-300">
-                                <p><span class="text-slate-500 uppercase font-bold block mb-1">Timestamp</span> ${date} ${time}</p>
-                                <p><span class="text-slate-500 uppercase font-bold block mb-1">Machine</span> <span class="text-teal-400 font-bold">${log.bike_model}</span></p>
-                                <p><span class="text-slate-500 uppercase font-bold block mb-1">Service</span> ${log.service_type}</p>
-                                <p><span class="text-slate-500 uppercase font-bold block mb-1">Product</span> ${log.product_name || 'UNSPECIFIED'}</p>
-                                <p><span class="text-slate-500 uppercase font-bold block mb-1">Odometer</span> ${log.odometer.toLocaleString()} KM</p>
-                            </div>
-                            <div class="flex items-start md:justify-end">
-                                ${log.doc_url ? `<a href="${log.doc_url}" target="_blank" class="block border border-slate-700 rounded overflow-hidden hover:border-teal-400 transition w-full max-w-[250px]"><img src="${log.doc_url}" class="w-full h-auto object-cover opacity-80 hover:opacity-100 transition"></a>` : `<div class="w-full max-w-[250px] h-32 border border-dashed border-slate-700 flex flex-col items-center justify-center text-slate-600 rounded bg-slate-900/50"><i class="fa-solid fa-file-image mb-2 text-xl"></i><span>NO DOCUMENT</span></div>`}
-                            </div>
-                        </div>
-                    </td>
-                </tr>`;
+            const { data: logs } = await supabaseClient.from('moto_logs').select('*').order('created_at', { ascending: false });
+            globalTelemetryData = logs || [];
+            renderAll();
         }
 
         function renderAll() {
-            const pBody = document.getElementById('personal-log-body');
-            const fGrid = document.getElementById('fleet-readiness');
-            const fBody = document.getElementById('fleet-log-body');
-            pBody.innerHTML = ''; fGrid.innerHTML = ''; fBody.innerHTML = '';
+            const personalContainer = document.getElementById('personal-log-container');
+            const fleetGrid = document.getElementById('fleet-readiness');
+            const fleetContainer = document.getElementById('fleet-log-container');
             
+            personalContainer.innerHTML = ''; fleetGrid.innerHTML = ''; fleetContainer.innerHTML = '';
+
             const myLogs = globalTelemetryData.filter(log => log.email === currentUserEmail);
-            if (myLogs.length === 0) pBody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-500 text-xs font-mono uppercase tracking-widest">No personal telemetry found.</td></tr>`;
+            
             myLogs.forEach(log => {
-                pBody.innerHTML += `<tr class="hover:bg-slate-800/50 transition border-b border-slate-800/50 cursor-pointer" onclick="toggleRow('personal-${log.id}')"><td class="p-4 text-slate-500 text-xs">${new Date(log.created_at).toLocaleDateString()}</td><td class="p-4 font-bold text-teal-400">${log.bike_model}</td><td class="p-4">${log.service_type}</td><td class="p-4 text-teal-400">${log.odometer.toLocaleString()} KM</td><td class="p-4 text-center text-slate-500"><i id="icon-personal-${log.id}" class="fa-solid fa-chevron-down transition-transform duration-300"></i></td></tr>` + generateExpandedRow(log, 'personal', 5);
+                personalContainer.innerHTML += createDataCard(log, false);
             });
 
-            if (globalTelemetryData.length === 0) {
-                fGrid.innerHTML = `<div class="glass-card p-4 col-span-full text-center text-slate-500 text-[10px] font-mono uppercase tracking-widest">Fleet status unknown</div>`;
-                fBody.innerHTML = `<tr><td colspan="4" class="p-8 text-center text-slate-500 text-xs font-mono uppercase tracking-widest">Stream offline.</td></tr>`;
-            } else {
-                const fleet = {};
-                globalTelemetryData.forEach(log => {
-                    if (!fleet[log.email]) fleet[log.email] = log;
-                    fBody.innerHTML += `<tr class="hover:bg-slate-800/50 transition border-b border-slate-800/50 cursor-pointer" onclick="toggleRow('fleet-${log.id}')"><td class="p-4 text-slate-500 text-xs">${new Date(log.created_at).toLocaleDateString()}</td><td class="p-4 font-bold text-teal-400">${log.email.split('@')[0]}</td><td class="p-4">${log.service_type}</td><td class="p-4 text-center text-slate-500"><i id="icon-fleet-${log.id}" class="fa-solid fa-chevron-down transition-transform duration-300"></i></td></tr>` + generateExpandedRow(log, 'fleet', 4);
-                });
-                Object.values(fleet).forEach(r => {
-                    fGrid.innerHTML += `<div class="glass-card p-4 border-l-4 border-teal-500 relative overflow-hidden"><div class="absolute -right-4 -bottom-4 text-slate-800 opacity-20"><i class="fa-solid fa-motorcycle text-6xl"></i></div><p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest relative z-10">${r.bike_model}</p><p class="text-lg font-bold truncate relative z-10">${r.email.split('@')[0].toUpperCase()}</p><div class="flex justify-between items-center mt-3 relative z-10"><span class="px-2 py-0.5 rounded bg-teal-900/40 text-teal-400 text-[10px] font-bold uppercase border border-teal-800/50">Active</span><span class="text-[10px] font-mono text-slate-400">${r.odometer.toLocaleString()} KM</span></div></div>`;
-                });
-            }
+            const fleet = {};
+            globalTelemetryData.forEach(log => {
+                if (!fleet[log.email]) fleet[log.email] = log;
+                fleetContainer.innerHTML += createDataCard(log, true);
+            });
+
+            Object.values(fleet).forEach(r => {
+                fleetGrid.innerHTML += `
+                    <div class="glass-card p-4 border-l-4 border-teal-500">
+                        <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">${r.bike_model}</p>
+                        <p class="text-lg font-bold">${r.email.split('@')[0].toUpperCase()}</p>
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="px-2 py-0.5 rounded bg-teal-900/40 text-teal-400 text-[10px] font-bold uppercase">Ready</span>
+                            <span class="text-[10px] font-mono text-slate-500">${r.odometer.toLocaleString()} KM</span>
+                        </div>
+                    </div>`;
+            });
         }
+
+        function createDataCard(log, showRider) {
+            const date = new Date(log.created_at).toLocaleString();
+            return `
+                <div class="p-4 space-y-3 data-unfolded">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-[10px] font-mono text-slate-500 uppercase">${date}</p>
+                            <h4 class="text-sm font-bold text-teal-400">${log.bike_model} ${showRider ? `| ${log.email.split('@')[0].toUpperCase()}` : ''}</h4>
+                        </div>
+                        <span class="text-xs font-mono text-slate-300 bg-slate-800 px-2 py-1 rounded border border-slate-700">${log.odometer.toLocaleString()} KM</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 text-xs font-mono">
+                        <div>
+                            <p class="text-slate-500 uppercase text-[9px] font-bold">Service Type</p>
+                            <p class="text-slate-200">${log.service_type}</p>
+                        </div>
+                        <div>
+                            <p class="text-slate-500 uppercase text-[9px] font-bold">Product Used</p>
+                            <p class="text-slate-200">${log.product_name || 'N/A'}</p>
+                        </div>
+                    </div>
+                    ${log.doc_url ? `
+                        <div class="mt-2">
+                            <a href="${log.doc_url}" target="_blank" class="block rounded border border-slate-700 overflow-hidden group">
+                                <img src="${log.doc_url}" class="w-full h-32 object-cover opacity-60 group-hover:opacity-100 transition duration-300">
+                                <div class="p-1 bg-slate-800 text-[9px] text-center text-slate-400 group-hover:text-teal-400">VIEW FULL DOCUMENTATION</div>
+                            </a>
+                        </div>` : ''}
+                </div>`;
+        }
+
         checkAuth();
     </script>
 </body>
