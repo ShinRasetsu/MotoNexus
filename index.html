@@ -85,10 +85,9 @@
     </div>
 
     <script>
-        const SUPABASE_URL = 'https://dqujjjzfzcbehagxzbrv.supabase.co';
-        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRxdWpqanpmemNiZWhhZ3h6YnJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU5MjIzMTgsImV4cCI6MjA5MTQ5ODMxOH0.LTKbYElU33IbxtJPGYG3gxhJqya9T0KFB_wJY2RO-vs';
-        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
+const SUPABASE_URL = 'https://dqujjjzfzcbehagxzbrv.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRxdWpqanpmemNiZWhhZ3h6YnJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU5MjIzMTgsImV4cCI6MjA5MTQ5ODMxOH0.LTKbYElU33IbxtJPGYG3gxhJqya9T0KFB_wJY2RO-vs';
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         async function login() { await supabaseClient.auth.signInWithOAuth({ provider: 'google' }); }
         async function logout() { await supabaseClient.auth.signOut(); window.location.reload(); }
 
