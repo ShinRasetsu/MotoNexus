@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MotoNexus | Fleet Operations</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --slate-900: #0f172a; --slate-800: #1e293b; --slate-700: #334155;
+            --teal-500: #14b8a6; --teal-400: #2dd4bf;
+        }
+        body { 
+            background-color: var(--slate-900); 
+            color: #f8fafc; 
+            font-family: 'Inter', sans-serif; 
+            letter-spacing: -0.01em;
+        }
+        .glass-panel { 
+            background: rgba(30, 41, 59, 0.7); 
+            backdrop-filter: blur(12px); 
+            border: 1px solid var(--slate-700);
+            border-radius: 8px;
+        }
+        .status-badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .input-control {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--slate-700);
+            color: white;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            transition: border 0.2s;
+        }
+        .input-control:focus { border-color: var(--teal-500); outline: none; }
+    </style>
+</head>
+<body class="p-6">
+
+    <div id="auth-gate" class="fixed inset-0 bg-slate-950 flex flex-col items-center justify-center z-50">
+        <div class="w-full max-w-sm p-8 text-center">
+            <h1 class="text-3xl font-bold tracking-tighter mb-1">MOTO<span class="text-teal-400">NEXUS</span></h1>
+            <p class="text-slate-500 text-xs font-mono uppercase tracking-widest mb-8">Fleet Operational Readiness</p>
+            <button onclick="login()" class="w-full bg-slate-100 text-slate-950 font-bold py-3 rounded flex items-center justify-center gap-3 hover:bg-white transition">
+                <i class="fa-brands fa-google"></i> System Authentication
+            </button>
+        </div>
+    </div>
+
+    <div id="dashboard" class="hidden max-w-7xl mx-auto space-y-6">
+        
+        <header class="flex justify-between items-end border-b border-slate-800 pb-6">
+            <div>
+                <h2 class="text-xs font-mono text-teal-400 uppercase tracking-widest">Global Operations</h2>
+                <h1 class="text-2xl font-bold">Fleet Telemetry</h1>
+            </div>
+            <div class="flex items-center gap-6">
+                <div class="text-right">
+                    <p id="user-display" class="text-sm font-semibold">---</p>
+                    <button onclick="logout()" class="text-[10px] text-slate-500 hover:text-red-400 uppercase font-bold tracking-tighter">Terminate Session</button>
+                </div>
+            </div>
+        </header>
+
+        <section class="grid grid-cols-1 md:grid-cols-4 gap-4" id="fleet-status-container">
+            </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-8">
+            
+            <div class="lg:col-span-4 space-y-4">
+                <div class="glass-panel p-6">
+                    <h3 class="text-sm font-bold uppercase tracking-wider mb-4 border-l-2 border-teal-500 pl-3">Log Maintenance</h3>
+                    <div class="flex flex-col gap-3">
+                        <input type="text" id="m-bike" placeholder="Vehicle ID (Model)" class="input-control">
+                        <input type="number" id="m-odo" placeholder="Current Odometer (km)" class="input-control">
+                        <select id="m-type" class="input-control">
+                            <option value="Oil Change">Lubrication Service</option>
+                            <option value="Tires">Traction / Tires</option>
+                            <option value="Chain/Drive">Drivetrain / Chain</option>
+                            <option value="Brakes">Braking System</option>
+                        </select>
+                        <input type="text" id="m-product" placeholder="Product / Specification" class="input-control">
+                        <div class="mt-2">
+                            <label class="text-[10px] text-slate-500 uppercase font-bold mb-1 block">Attachment (Receipt/Proof)</label>
+                            <input type="file" id="m-file" class="text-xs text-slate-400 block w-full">
+                        </div>
+                        <button onclick="submitService()" class="mt-4 bg-teal-600 hover:bg-teal-500 text-white font-bold py-2 rounded transition uppercase text-xs tracking-widest">Commit to Cloud</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-8">
+                <div class="glass-panel overflow-hidden">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-800/50 text-[10px] uppercase font-bold text-slate-400">
+                            <tr>
+                                <th class="p-4">Timestamp</th>
+                                <th class="p-4">Rider</th>
+                                <th class="p-4">Service Type</th>
+                                <th class="p-4">Odometer</th>
+                                <th class="p-4">Documentation</th>
+                            </tr>
+                        </thead>
+                        <tbody id="log-entries" class="text-sm font-mono">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Use your Supabase Credentials from MeteoNexus
+        const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+        const SUPABASE_KEY = 'YOUR_SUPABASE_ANON_KEY';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // Core App Logic
+        async function checkAuth() {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (user) {
+                document.getElementById('auth-gate').style.display = 'none';
+                document.getElementById('dashboard').classList.remove('hidden');
+                document.getElementById('user-display').innerText = user.email.split('@')[0].toUpperCase();
+                fetchData();
+            }
+        }
+
+        async function login() {
+            await supabaseClient.auth.signInWithOAuth({ provider: 'google' });
+        }
+
+        async function logout() {
+            await supabaseClient.auth.signOut();
+            window.location.reload();
+        }
+
+        async function submitService() {
+            const file = document.getElementById('m-file').files[0];
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            let url = null;
+
+            if (file) {
+                const path = `logs/${user.id}/${Date.now()}_${file.name}`;
+                const { data } = await supabaseClient.storage.from('maintenance').upload(path, file);
+                if (data) url = supabaseClient.storage.from('maintenance').getPublicUrl(path).data.publicUrl;
+            }
+
+            await supabaseClient.from('moto_logs').insert([{
+                user_id: user.id,
+                email: user.email,
+                bike: document.getElementById('m-bike').value,
+                odo: parseInt(document.getElementById('m-odo').value),
+                type: document.getElementById('m-type').value,
+                product: document.getElementById('m-product').value,
+                doc_url: url
+            }]);
+            
+            fetchData();
+        }
+
+        async function fetchData() {
+            const { data: logs } = await supabaseClient.from('moto_logs').select('*').order('created_at', { ascending: false });
+            render(logs);
+        }
+
+        function render(logs) {
+            const list = document.getElementById('log-entries');
+            const statusGrid = document.getElementById('fleet-status-container');
+            list.innerHTML = ''; statusGrid.innerHTML = '';
+            
+            const fleet = {};
+
+            logs.forEach(log => {
+                const date = new Date(log.created_at).toLocaleDateString();
+                list.innerHTML += `
+                    <tr class="border-b border-slate-800 hover:bg-slate-800/30 transition">
+                        <td class="p-4 text-slate-500">${date}</td>
+                        <td class="p-4 font-bold text-teal-400">${log.email.split('@')[0]}</td>
+                        <td class="p-4">${log.type}<br><span class="text-[10px] text-slate-500">${log.product}</span></td>
+                        <td class="p-4">${log.odo} KM</td>
+                        <td class="p-4">${log.doc_url ? `<a href="${log.doc_url}" target="_blank" class="text-xs underline text-slate-400">View Attachment</a>` : '--'}</td>
+                    </tr>`;
+                
+                if (!fleet[log.email]) fleet[log.email] = log;
+            });
+
+            // Group readiness cards
+            Object.values(fleet).forEach(r => {
+                statusGrid.innerHTML += `
+                    <div class="glass-panel p-4 border-l-4 border-teal-500">
+                        <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">${r.bike}</p>
+                        <p class="text-lg font-bold">${r.email.split('@')[0].toUpperCase()}</p>
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="status-badge bg-teal-900/40 text-teal-400">Ready</span>
+                            <span class="text-[10px] font-mono text-slate-500">${r.odo} KM</span>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        checkAuth();
+    </script>
+</body>
+</html>
