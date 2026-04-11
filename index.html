@@ -15,10 +15,14 @@
         .input-dark { background: #0f172a; border: 1px solid #334155; color: white; padding: 10px; border-radius: 4px; font-size: 0.875rem; transition: border-color 0.2s; }
         .input-dark:focus { border-color: var(--teal-400); outline: none; }
         
-        /* Dropzone Styling */
         .dropzone-container { position: relative; border: 1px dashed #334155; border-radius: 4px; padding: 1.5rem; text-align: center; background: #0f172a; transition: all 0.2s; }
         .dropzone-container:hover { border-color: var(--teal-400); background: rgba(45, 212, 191, 0.05); }
         .file-input-hidden { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10; }
+        
+        /* Tab active state styles */
+        .tab-active { border-bottom: 2px solid var(--teal-400); color: var(--teal-400); }
+        .tab-inactive { border-bottom: 2px solid transparent; color: #94a3b8; }
+        .tab-inactive:hover { color: #f8fafc; border-bottom: 2px solid #334155; }
     </style>
 </head>
 <body class="p-4 md:p-8">
@@ -33,22 +37,25 @@
 
     <div id="app" class="hidden max-w-7xl mx-auto space-y-6">
         
-        <header class="flex justify-between items-end border-b border-slate-800 pb-6">
-            <div>
-                <h2 class="text-[10px] font-mono text-teal-400 uppercase tracking-widest">Active Fleet Monitoring</h2>
-                <h1 class="text-2xl font-bold">Operations Command</h1>
+        <header class="border-b border-slate-800 pb-2">
+            <div class="flex justify-between items-end mb-6">
+                <div>
+                    <h2 class="text-[10px] font-mono text-teal-400 uppercase tracking-widest">Active System</h2>
+                    <h1 class="text-2xl font-bold">Operations Command</h1>
+                </div>
+                <div class="text-right">
+                    <p id="user-id" class="text-sm font-bold text-slate-300">---</p>
+                    <button onclick="logout()" class="text-[10px] text-red-500 hover:text-red-400 font-bold uppercase transition-colors">Terminate Session</button>
+                </div>
             </div>
-            <div class="text-right">
-                <p id="user-id" class="text-sm font-bold text-slate-300">---</p>
-                <button onclick="logout()" class="text-[10px] text-red-500 hover:text-red-400 font-bold uppercase transition-colors">Terminate Session</button>
+            
+            <div class="flex gap-6 font-mono text-xs uppercase tracking-widest font-bold">
+                <button onclick="switchView('personal')" id="tab-personal" class="pb-2 tab-active transition-all"><i class="fa-solid fa-screwdriver-wrench mr-2"></i>My Garage</button>
+                <button onclick="switchView('fleet')" id="tab-fleet" class="pb-2 tab-inactive transition-all"><i class="fa-solid fa-satellite-dish mr-2"></i>Fleet Status</button>
             </div>
         </header>
 
-        <div id="fleet-readiness" class="grid grid-cols-1 md:grid-cols-4 gap-4">
-            </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            
+        <div id="view-personal" class="grid grid-cols-1 lg:grid-cols-12 gap-6 transition-opacity duration-300">
             <div class="lg:col-span-4">
                 <div class="glass-card p-6 space-y-4">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-teal-400 border-b border-slate-700 pb-2">Log Telemetry</h3>
@@ -76,19 +83,45 @@
 
             <div class="lg:col-span-8">
                 <div class="glass-card overflow-hidden">
+                    <div class="p-4 border-b border-slate-800 bg-slate-900/50">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">My Service History</h3>
+                    </div>
                     <table class="w-full text-left border-collapse">
                         <thead class="bg-slate-800/50 text-[10px] uppercase font-bold text-slate-400 font-mono">
                             <tr>
                                 <th class="p-4">Timestamp</th>
-                                <th class="p-4">Rider</th>
                                 <th class="p-4">Metric / Type</th>
+                                <th class="p-4">Odometer</th>
                                 <th class="p-4">Documentation</th>
                             </tr>
                         </thead>
-                        <tbody id="log-body" class="text-sm font-mono divide-y divide-slate-800">
+                        <tbody id="personal-log-body" class="text-sm font-mono divide-y divide-slate-800">
                             </tbody>
                     </table>
                 </div>
+            </div>
+        </div>
+
+        <div id="view-fleet" class="hidden space-y-6 transition-opacity duration-300">
+            <div id="fleet-readiness" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                </div>
+            
+            <div class="glass-card overflow-hidden mt-6">
+                <div class="p-4 border-b border-slate-800 bg-slate-900/50">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Global Telemetry Stream</h3>
+                </div>
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-slate-800/50 text-[10px] uppercase font-bold text-slate-400 font-mono">
+                        <tr>
+                            <th class="p-4">Timestamp</th>
+                            <th class="p-4">Rider</th>
+                            <th class="p-4">Latest Service</th>
+                            <th class="p-4">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fleet-log-body" class="text-sm font-mono divide-y divide-slate-800">
+                        </tbody>
+                </table>
             </div>
         </div>
     </div>
@@ -98,6 +131,9 @@
         const SUPABASE_URL = 'https://dqujjjzfzcbehagxzbrv.supabase.co';
         const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRxdWpqanpmemNiZWhhZ3h6YnJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU5MjIzMTgsImV4cCI6MjA5MTQ5ODMxOH0.LTKbYElU33IbxtJPGYG3gxhJqya9T0KFB_wJY2RO-vs';
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let currentUserEmail = "";
+        let globalTelemetryData = [];
 
         // --- AUTHENTICATION ---
         async function login() { 
@@ -115,6 +151,7 @@
         async function checkAuth() {
             const { data: { user }, error } = await supabaseClient.auth.getUser();
             if (user) {
+                currentUserEmail = user.email;
                 document.getElementById('auth-gate').style.display = 'none';
                 document.getElementById('app').classList.remove('hidden');
                 document.getElementById('user-id').innerText = user.email.split('@')[0].toUpperCase();
@@ -122,7 +159,26 @@
             }
         }
 
-        // --- UI INTERACTION ---
+        // --- UI INTERACTION & ROUTING ---
+        function switchView(target) {
+            const viewPersonal = document.getElementById('view-personal');
+            const viewFleet = document.getElementById('view-fleet');
+            const tabPersonal = document.getElementById('tab-personal');
+            const tabFleet = document.getElementById('tab-fleet');
+
+            if (target === 'personal') {
+                viewPersonal.classList.remove('hidden');
+                viewFleet.classList.add('hidden');
+                tabPersonal.className = 'pb-2 tab-active transition-all';
+                tabFleet.className = 'pb-2 tab-inactive transition-all';
+            } else {
+                viewFleet.classList.remove('hidden');
+                viewPersonal.classList.add('hidden');
+                tabFleet.className = 'pb-2 tab-active transition-all';
+                tabPersonal.className = 'pb-2 tab-inactive transition-all';
+            }
+        }
+
         function updateFileName(input) {
             const display = document.getElementById('file-name-display');
             const icon = document.getElementById('upload-icon');
@@ -151,12 +207,8 @@
             const bike = document.getElementById('m-bike').value.trim();
             const odo = document.getElementById('m-odo').value.trim();
             
-            if (!bike || !odo) {
-                alert("Validation Error: Machine Model and Odometer are required.");
-                return;
-            }
+            if (!bike || !odo) return alert("Validation Error: Machine Model and Odometer are required.");
 
-            // UI Loading State
             btn.innerText = "TRANSMITTING...";
             btn.disabled = true;
             btn.classList.add('opacity-50', 'cursor-wait');
@@ -166,7 +218,6 @@
                 const file = document.getElementById('m-file').files[0];
                 let url = null;
 
-                // Storage Pipeline
                 if (file) {
                     const path = `docs/${user.id}/${Date.now()}_${file.name}`;
                     const { data, error: storageError } = await supabaseClient.storage.from('maintenance').upload(path, file);
@@ -174,7 +225,6 @@
                     if (data) url = supabaseClient.storage.from('maintenance').getPublicUrl(path).data.publicUrl;
                 }
 
-                // Database Pipeline
                 const { error: dbError } = await supabaseClient.from('moto_logs').insert([{
                     user_id: user.id,
                     email: user.email,
@@ -188,13 +238,12 @@
                 if (dbError) throw new Error("Database Sync Failed: " + dbError.message);
 
                 resetForm();
-                fetchLogs();
+                fetchLogs(); // Refresh all datasets
 
             } catch (err) {
                 console.error(err);
                 alert(err.message);
             } finally {
-                // UI Reset State
                 btn.innerText = "COMMIT TO CLOUD";
                 btn.disabled = false;
                 btn.classList.remove('opacity-50', 'cursor-wait');
@@ -203,64 +252,87 @@
 
         async function fetchLogs() {
             const { data: logs, error } = await supabaseClient.from('moto_logs').select('*').order('created_at', { ascending: false });
-            if (error) {
-                console.error("Fetch Error:", error);
-                return;
-            }
-            render(logs);
+            if (error) return console.error("Fetch Error:", error);
+            globalTelemetryData = logs;
+            renderAll();
         }
 
         // --- RENDERING ENGINE ---
-        function render(logs) {
-            const tbody = document.getElementById('log-body');
-            const fleetGrid = document.getElementById('fleet-readiness');
-            
+        function renderAll() {
+            renderPersonalView();
+            renderFleetView();
+        }
+
+        function renderPersonalView() {
+            const tbody = document.getElementById('personal-log-body');
             tbody.innerHTML = ''; 
-            fleetGrid.innerHTML = '';
-            
-            // Empty State Handlers
-            if (!logs || logs.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="p-8 text-center text-slate-500 text-xs font-mono uppercase tracking-widest">No telemetry data acquired. System awaiting input.</td></tr>`;
-                fleetGrid.innerHTML = `<div class="glass-card p-4 col-span-full text-center text-slate-500 text-[10px] font-mono uppercase tracking-widest">Fleet status unknown</div>`;
+
+            // Filter strictly for the logged-in user
+            const myLogs = globalTelemetryData.filter(log => log.email === currentUserEmail);
+
+            if (myLogs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-8 text-center text-slate-500 text-xs font-mono uppercase tracking-widest">No personal telemetry found.</td></tr>`;
                 return;
             }
 
-            const fleet = {};
-            
-            logs.forEach(log => {
+            myLogs.forEach(log => {
                 const date = new Date(log.created_at).toLocaleDateString();
                 tbody.innerHTML += `
                     <tr class="hover:bg-slate-800/30 transition border-b border-slate-800/50">
                         <td class="p-4 text-slate-500 text-xs">${date}</td>
-                        <td class="p-4 font-bold text-teal-400">${log.email.split('@')[0]}</td>
-                        <td class="p-4">${log.type}<br><span class="text-[10px] text-slate-400">${log.product || 'N/A'} @ ${log.odo} KM</span></td>
+                        <td class="p-4">${log.type}<br><span class="text-[10px] text-slate-400">${log.product || 'N/A'}</span></td>
+                        <td class="p-4 text-teal-400">${log.odo.toLocaleString()} KM</td>
                         <td class="p-4">
                             ${log.doc_url ? `<a href="${log.doc_url}" target="_blank" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1 rounded transition border border-slate-700"><i class="fa-solid fa-link text-teal-400 mr-1"></i> VIEW</a>` : '<span class="text-slate-600 text-xs">--</span>'}
                         </td>
                     </tr>`;
-                
-                // Track latest status per user/bike
-                if (!fleet[log.email]) fleet[log.email] = log;
-            });
-
-            // Readiness Dashboard Generation
-            Object.values(fleet).forEach(r => {
-                fleetGrid.innerHTML += `
-                    <div class="glass-card p-4 border-l-4 border-teal-500 relative overflow-hidden">
-                        <div class="absolute -right-4 -bottom-4 text-slate-800 opacity-20">
-                            <i class="fa-solid fa-motorcycle text-6xl"></i>
-                        </div>
-                        <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest relative z-10">${r.bike}</p>
-                        <p class="text-lg font-bold truncate relative z-10">${r.email.split('@')[0].toUpperCase()}</p>
-                        <div class="flex justify-between items-center mt-3 relative z-10">
-                            <span class="px-2 py-0.5 rounded bg-teal-900/40 text-teal-400 text-[10px] font-bold uppercase border border-teal-800/50">Ready</span>
-                            <span class="text-[10px] font-mono text-slate-400">${r.odo.toLocaleString()} KM</span>
-                        </div>
-                    </div>`;
             });
         }
 
-        // --- SYSTEM INITIALIZATION ---
+        function renderFleetView() {
+            const fleetGrid = document.getElementById('fleet-readiness');
+            const fleetTbody = document.getElementById('fleet-log-body');
+            fleetGrid.innerHTML = ''; fleetTbody.innerHTML = '';
+            
+            if (globalTelemetryData.length === 0) {
+                fleetGrid.innerHTML = `<div class="glass-card p-4 col-span-full text-center text-slate-500 text-[10px] font-mono uppercase tracking-widest">Fleet status unknown</div>`;
+                return;
+            }
+
+            const fleet = {}; // Object to store the LATEST log per user
+            
+            // Map the latest status
+            globalTelemetryData.forEach(log => {
+                if (!fleet[log.email]) fleet[log.email] = log;
+            });
+
+            // Render Grid & Stream
+            Object.values(fleet).forEach(r => {
+                // Readiness Card
+                fleetGrid.innerHTML += `
+                    <div class="glass-card p-4 border-l-4 border-teal-500 relative overflow-hidden">
+                        <div class="absolute -right-4 -bottom-4 text-slate-800 opacity-20"><i class="fa-solid fa-motorcycle text-6xl"></i></div>
+                        <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest relative z-10">${r.bike}</p>
+                        <p class="text-lg font-bold truncate relative z-10">${r.email.split('@')[0].toUpperCase()}</p>
+                        <div class="flex justify-between items-center mt-3 relative z-10">
+                            <span class="px-2 py-0.5 rounded bg-teal-900/40 text-teal-400 text-[10px] font-bold uppercase border border-teal-800/50">Active</span>
+                            <span class="text-[10px] font-mono text-slate-400">${r.odo.toLocaleString()} KM</span>
+                        </div>
+                    </div>`;
+                
+                // Aggregate Stream Table row
+                const date = new Date(r.created_at).toLocaleDateString();
+                fleetTbody.innerHTML += `
+                    <tr class="hover:bg-slate-800/30 transition border-b border-slate-800/50">
+                        <td class="p-4 text-slate-500 text-xs">${date}</td>
+                        <td class="p-4 font-bold text-teal-400">${r.email.split('@')[0]}</td>
+                        <td class="p-4">${r.type} <span class="text-[10px] text-slate-500">(@ ${r.odo} KM)</span></td>
+                        <td class="p-4"><span class="text-[10px] text-teal-400 border border-teal-900 bg-teal-900/20 px-2 py-1 rounded">SYNCED</span></td>
+                    </tr>`;
+            });
+        }
+
+        // --- INITIALIZATION ---
         checkAuth();
     </script>
 </body>
