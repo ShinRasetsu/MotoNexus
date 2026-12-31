@@ -18,13 +18,18 @@ echo [LOG] Staging telemetry and schema changes...
 git add .
 
 :: Check for changes before committing
-git diff-index --quiet HEAD --
+git diff --cached --quiet
 if %ERRORLEVEL% NEQ 0 (
     for /f "tokens=2-4 delims=/ " %%a in ('date /t') do (set mydate=%%c-%%a-%%b)
     for /f "tokens=1-2 delims=/: " %%a in ("%TIME%") do (set mytime=%%a:%%b)
     SET COMMIT_MSG=MotoNexus System Update: !mydate! [!mytime!]
     
     git commit -m "!COMMIT_MSG!"
+    if %ERRORLEVEL% NEQ 0 (
+        echo [CRITICAL] Commit failed.
+        pause
+        exit /b 1
+    )
     echo [LOG] Committing payload...
 ) else (
     echo [INFO] No changes detected. Proceeding to sync check...
