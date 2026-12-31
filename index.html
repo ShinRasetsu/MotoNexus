@@ -3,213 +3,334 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
     <title>MotoNexus | Fleet Operations</title>
-    <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="./config.js"></script>
+    <link rel="icon" href="data:,">
     <style>
-        :root {
-            --slate-900: #0f172a; --slate-800: #1e293b; --slate-700: #334155;
-            --teal-500: #14b8a6; --teal-400: #2dd4bf;
-        }
-        body { 
-            background-color: var(--slate-900); 
-            color: #f8fafc; 
-            font-family: 'Inter', sans-serif; 
-            letter-spacing: -0.01em;
-        }
-        .glass-panel { 
-            background: rgba(30, 41, 59, 0.7); 
-            backdrop-filter: blur(12px); 
-            border: 1px solid var(--slate-700);
-            border-radius: 8px;
-        }
-        .status-badge {
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.65rem;
-            font-weight: 700;
-            text-transform: uppercase;
-        }
-        .input-control {
-            background: rgba(15, 23, 42, 0.6);
-            border: 1px solid var(--slate-700);
-            color: white;
-            padding: 10px;
-            border-radius: 4px;
-            font-size: 0.875rem;
-            transition: border 0.2s;
-        }
-        .input-control:focus { border-color: var(--teal-500); outline: none; }
+        :root { --slate-900:#0f172a; --slate-800:#1e293b; --slate-700:#334155; --teal-500:#14b8a6; --teal-400:#2dd4bf; }
+        body { background:#0f172a; color:#f8fafc; font-family:'Inter',sans-serif; letter-spacing:-0.01em; }
+        .glass-panel { background:rgba(30,41,59,.7); backdrop-filter:blur(12px); border:1px solid var(--slate-700); border-radius:8px; }
+        .status-badge { padding:2px 8px; border-radius:4px; font-family:'JetBrains Mono',monospace; font-size:.65rem; font-weight:700; text-transform:uppercase; }
+        .input-control { background:rgba(15,23,42,.6); border:1px solid var(--slate-700); color:white; padding:10px; border-radius:4px; font-size:.875rem; transition:border .2s,box-shadow .2s; }
+        .input-control:focus { border-color:var(--teal-500); outline:none; box-shadow:0 0 0 3px rgba(20,184,166,.12); }
+        #app-alert:empty { display:none; }
+        .hidden{display:none!important}.fixed{position:fixed}.inset-0{inset:0}.left-1\/2{left:50%}.top-4{top:1rem}.z-50{z-index:50}.z-\[60\]{z-index:60}.flex{display:flex}.grid{display:grid}.block{display:block}.w-full{width:100%}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.max-w-7xl{max-width:80rem}.mx-auto{margin-left:auto;margin-right:auto}.p-4{padding:1rem}.p-6{padding:1.5rem}.p-8{padding:2rem}.px-4{padding-left:1rem;padding-right:1rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.pb-6{padding-bottom:1.5rem}.pl-3{padding-left:.75rem}.mt-2{margin-top:.5rem}.mt-4{margin-top:1rem}.mt-8{margin-top:2rem}.mb-1{margin-bottom:.25rem}.mb-4{margin-bottom:1rem}.mb-8{margin-bottom:2rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-6{gap:1.5rem}.flex-col{flex-direction:column}.items-center{align-items:center}.items-end{align-items:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.text-center{text-align:center}.text-left{text-align:left}.text-right{text-align:right}.text-xs{font-size:.75rem}.text-sm{font-size:.875rem}.text-lg{font-size:1.125rem}.text-2xl{font-size:1.5rem}.text-3xl{font-size:1.875rem}.font-bold{font-weight:700}.font-semibold{font-weight:600}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}.uppercase{text-transform:uppercase}.tracking-tighter{letter-spacing:-.05em}.tracking-wider{letter-spacing:.05em}.tracking-widest{letter-spacing:.1em}.text-white{color:#fff}.text-slate-100{color:#f1f5f9}.text-slate-400{color:#94a3b8}.text-slate-500{color:#64748b}.text-slate-950{color:#020617}.text-teal-400{color:#2dd4bf}.text-red-100{color:#fee2e2}.bg-slate-100{background:#f1f5f9}.bg-slate-950{background:#020617}.bg-slate-800\/50{background:rgba(30,41,59,.5)}.bg-teal-600{background:#0d9488}.bg-teal-900\/40{background:rgba(19,78,74,.4)}.bg-red-950\/95{background:rgba(69,10,10,.95)}.border{border-width:1px}.border-l-2{border-left-width:2px}.border-l-4{border-left-width:4px}.border-b{border-bottom-width:1px}.border-slate-800{border-color:#1e293b}.border-red-500\/40{border-color:rgba(239,68,68,.4)}.border-teal-500{border-color:#14b8a6}.rounded{border-radius:.25rem}.shadow-xl{box-shadow:0 20px 25px -5px rgba(0,0,0,.25)}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.space-y-6>:not([hidden])~:not([hidden]){margin-top:1.5rem}.transition{transition:all .2s}.hover\:bg-white:hover{background:#fff}.hover\:bg-teal-500:hover{background:#14b8a6}.hover\:text-red-400:hover{color:#f87171}.hover\:text-teal-400:hover{color:#2dd4bf}.underline{text-decoration:underline}.disabled\:opacity-60:disabled{opacity:.6}.disabled\:cursor-not-allowed:disabled{cursor:not-allowed}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.lg\:col-span-4,.lg\:col-span-8{grid-column:auto}.w-\[calc\(100\%-2rem\)\]{width:calc(100% - 2rem)}.-translate-x-1\/2{transform:translateX(-50%)}
+        .lg\:col-span-12{grid-column:span 12 / span 12}
+        @media (min-width:640px){.sm\:flex-row{flex-direction:row}.sm\:justify-between{justify-content:space-between}.sm\:items-end{align-items:flex-end}.sm\:text-right{text-align:right}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media (min-width:1024px){.lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.lg\:col-span-4{grid-column:span 4 / span 4}.lg\:col-span-8{grid-column:span 8 / span 8}}
+        @media (max-width:640px) { body { padding:1rem !important; } .desktop-table { min-width:680px; } }
     </style>
 </head>
 <body class="p-6">
+    <div id="app-alert" role="alert" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] max-w-xl w-[calc(100%-2rem)] rounded border border-red-500/40 bg-red-950/95 px-4 py-3 text-sm text-red-100 shadow-xl"></div>
 
     <div id="auth-gate" class="fixed inset-0 bg-slate-950 flex flex-col items-center justify-center z-50">
         <div class="w-full max-w-sm p-8 text-center">
             <h1 class="text-3xl font-bold tracking-tighter mb-1">MOTO<span class="text-teal-400">NEXUS</span></h1>
             <p class="text-slate-500 text-xs font-mono uppercase tracking-widest mb-8">Fleet Operational Readiness</p>
-            <button onclick="login()" class="w-full bg-slate-100 text-slate-950 font-bold py-3 rounded flex items-center justify-center gap-3 hover:bg-white transition">
-                <i class="fa-brands fa-google"></i> System Authentication
+            <button id="login-button" type="button" class="w-full bg-slate-100 text-slate-950 font-bold py-3 rounded flex items-center justify-center gap-3 hover:bg-white transition">
+                <i class="fa-brands fa-google" aria-hidden="true"></i> Sign in with Google
             </button>
+            <p id="auth-status" class="mt-4 text-xs text-slate-500"></p>
         </div>
     </div>
 
-    <div id="dashboard" class="hidden max-w-7xl mx-auto space-y-6">
-        
-        <header class="flex justify-between items-end border-b border-slate-800 pb-6">
+    <main id="dashboard" class="hidden max-w-7xl mx-auto space-y-6">
+        <header class="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 border-b border-slate-800 pb-6">
             <div>
-                <h2 class="text-xs font-mono text-teal-400 uppercase tracking-widest">Global Operations</h2>
+                <p class="text-xs font-mono text-teal-400 uppercase tracking-widest">Global Operations</p>
                 <h1 class="text-2xl font-bold">Fleet Telemetry</h1>
             </div>
-            <div class="flex items-center gap-6">
-                <div class="text-right">
-                    <p id="user-display" class="text-sm font-semibold">---</p>
-                    <button onclick="logout()" class="text-[10px] text-slate-500 hover:text-red-400 uppercase font-bold tracking-tighter">Terminate Session</button>
-                </div>
+            <div class="text-left sm:text-right">
+                <p id="user-display" class="text-sm font-semibold">---</p>
+                <button id="logout-button" type="button" class="text-[10px] text-slate-500 hover:text-red-400 uppercase font-bold tracking-wider">Terminate Session</button>
             </div>
         </header>
 
-        <section class="grid grid-cols-1 md:grid-cols-4 gap-4" id="fleet-status-container">
-            </section>
+        <section id="fleet-status-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></section>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-8">
-            
-            <div class="lg:col-span-4 space-y-4">
-                <div class="glass-panel p-6">
-                    <h3 class="text-sm font-bold uppercase tracking-wider mb-4 border-l-2 border-teal-500 pl-3">Log Maintenance</h3>
+            <aside class="lg:col-span-4">
+                <form id="maintenance-form" class="glass-panel p-6">
+                    <h2 class="text-sm font-bold uppercase tracking-wider mb-4 border-l-2 border-teal-500 pl-3">Log Maintenance</h2>
                     <div class="flex flex-col gap-3">
-                        <input type="text" id="m-bike" placeholder="Vehicle ID (Model)" class="input-control">
-                        <input type="number" id="m-odo" placeholder="Current Odometer (km)" class="input-control">
-                        <select id="m-type" class="input-control">
+                        <label for="m-bike" class="sr-only">Vehicle ID</label>
+                        <input type="text" id="m-bike" name="bike" required maxlength="80" placeholder="Vehicle ID / Model" class="input-control">
+                        <label for="m-odo" class="sr-only">Odometer</label>
+                        <input type="number" id="m-odo" name="odo" required min="0" max="10000000" step="1" placeholder="Current Odometer (km)" class="input-control">
+                        <label for="m-type" class="sr-only">Service type</label>
+                        <select id="m-type" name="type" class="input-control">
                             <option value="Oil Change">Lubrication Service</option>
                             <option value="Tires">Traction / Tires</option>
                             <option value="Chain/Drive">Drivetrain / Chain</option>
                             <option value="Brakes">Braking System</option>
                         </select>
-                        <input type="text" id="m-product" placeholder="Product / Specification" class="input-control">
-                        <div class="mt-2">
-                            <label class="text-[10px] text-slate-500 uppercase font-bold mb-1 block">Attachment (Receipt/Proof)</label>
-                            <input type="file" id="m-file" class="text-xs text-slate-400 block w-full">
+                        <label for="m-product" class="sr-only">Product or specification</label>
+                        <input type="text" id="m-product" name="product" required maxlength="120" placeholder="Product / Specification" class="input-control">
+                        <div>
+                            <label for="m-file" class="text-[10px] text-slate-500 uppercase font-bold mb-1 block">Attachment (Receipt / Proof)</label>
+                            <input type="file" id="m-file" accept="image/*,.pdf" class="text-xs text-slate-400 block w-full file:mr-3 file:border-0 file:bg-slate-700 file:px-3 file:py-2 file:text-xs file:text-slate-100">
                         </div>
-                        <button onclick="submitService()" class="mt-4 bg-teal-600 hover:bg-teal-500 text-white font-bold py-2 rounded transition uppercase text-xs tracking-widest">Commit to Cloud</button>
+                        <button id="submit-button" type="submit" class="mt-2 bg-teal-600 hover:bg-teal-500 disabled:cursor-not-allowed disabled:opacity-60 text-white font-bold py-2 rounded transition uppercase text-xs tracking-widest">Commit to Cloud</button>
                     </div>
-                </div>
-            </div>
+                </form>
+            </aside>
 
-            <div class="lg:col-span-8">
-                <div class="glass-panel overflow-hidden">
-                    <table class="w-full text-left">
-                        <thead class="bg-slate-800/50 text-[10px] uppercase font-bold text-slate-400">
-                            <tr>
-                                <th class="p-4">Timestamp</th>
-                                <th class="p-4">Rider</th>
-                                <th class="p-4">Service Type</th>
-                                <th class="p-4">Odometer</th>
-                                <th class="p-4">Documentation</th>
-                            </tr>
-                        </thead>
-                        <tbody id="log-entries" class="text-sm font-mono">
-                            </tbody>
-                    </table>
-                </div>
-            </div>
+            <section class="lg:col-span-8 glass-panel overflow-x-auto" aria-label="Maintenance log">
+                <table class="w-full text-left desktop-table">
+                    <thead class="bg-slate-800/50 text-[10px] uppercase font-bold text-slate-400">
+                        <tr>
+                            <th class="p-4">Timestamp</th>
+                            <th class="p-4">Rider</th>
+                            <th class="p-4">Service Type</th>
+                            <th class="p-4">Odometer</th>
+                            <th class="p-4">Documentation</th>
+                        </tr>
+                    </thead>
+                    <tbody id="log-entries" class="text-sm font-mono"></tbody>
+                </table>
+            </section>
         </div>
-    </div>
+    </main>
 
     <script>
-        // Use your Supabase Credentials from MeteoNexus
-        const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-        const SUPABASE_KEY = 'YOUR_SUPABASE_ANON_KEY';
-        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const config = window.MOTONEXUS_CONFIG || {};
+        const isConfigured = config.supabaseUrl &&
+            !config.supabaseUrl.includes("YOUR_") &&
+            config.supabaseKey &&
+            !config.supabaseKey.includes("YOUR_");
 
-        // Core App Logic
-        async function checkAuth() {
-            const { data: { user } } = await supabaseClient.auth.getUser();
-            if (user) {
-                document.getElementById('auth-gate').style.display = 'none';
-                document.getElementById('dashboard').classList.remove('hidden');
-                document.getElementById('user-display').innerText = user.email.split('@')[0].toUpperCase();
-                fetchData();
+        const alertBox = document.getElementById("app-alert");
+        const dashboard = document.getElementById("dashboard");
+        const authGate = document.getElementById("auth-gate");
+        const authStatus = document.getElementById("auth-status");
+        let supabaseClient = null;
+        let currentSession = null;
+
+        function showAlert(message) {
+            alertBox.textContent = message;
+            clearTimeout(showAlert.timer);
+            showAlert.timer = setTimeout(() => alertBox.textContent = "", 7000);
+        }
+
+        function setBusy(button, busy, label) {
+            button.disabled = busy;
+            button.textContent = busy ? label : button.dataset.label;
+        }
+
+        if (!isConfigured) {
+            authStatus.textContent = "Configuration required: create config.js from config.example.js.";
+            document.getElementById("login-button").disabled = true;
+        } else {
+            supabaseClient = supabase.createClient(config.supabaseUrl, config.supabaseKey);
+            document.getElementById("login-button").dataset.label = "Sign in with Google";
+            document.getElementById("submit-button").dataset.label = "Commit to Cloud";
+
+            supabaseClient.auth.onAuthStateChange((_event, session) => {
+                currentSession = session;
+                if (session?.user) {
+                    authGate.classList.add("hidden");
+                    dashboard.classList.remove("hidden");
+                    document.getElementById("user-display").textContent =
+                        (session.user.user_metadata.full_name || session.user.email || "Operator").toUpperCase();
+                    fetchData();
+                } else {
+                    dashboard.classList.add("hidden");
+                    authGate.classList.remove("hidden");
+                }
+            });
+        }
+
+        document.getElementById("login-button").addEventListener("click", async () => {
+            if (!supabaseClient) return;
+            const button = document.getElementById("login-button");
+            setBusy(button, true, "Opening Google...");
+            const { error } = await supabaseClient.auth.signInWithOAuth({
+                provider: "google",
+                options: { redirectTo: window.location.href.split("#")[0] }
+            });
+            if (error) {
+                showAlert(error.message);
+                setBusy(button, false);
             }
-        }
+        });
 
-        async function login() {
-            await supabaseClient.auth.signInWithOAuth({ provider: 'google' });
-        }
+        document.getElementById("logout-button").addEventListener("click", async () => {
+            const { error } = await supabaseClient.auth.signOut();
+            if (error) showAlert(error.message);
+        });
 
-        async function logout() {
-            await supabaseClient.auth.signOut();
-            window.location.reload();
-        }
+        document.getElementById("maintenance-form").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (!currentSession?.user) return showAlert("Your session has expired. Please sign in again.");
 
-        async function submitService() {
-            const file = document.getElementById('m-file').files[0];
-            const { data: { user } } = await supabaseClient.auth.getUser();
-            let url = null;
+            const form = event.currentTarget;
+            if (!form.reportValidity()) return;
 
-            if (file) {
-                const path = `logs/${user.id}/${Date.now()}_${file.name}`;
-                const { data } = await supabaseClient.storage.from('maintenance').upload(path, file);
-                if (data) url = supabaseClient.storage.from('maintenance').getPublicUrl(path).data.publicUrl;
+            const bike = form.elements.bike.value.trim();
+            const odo = Number(form.elements.odo.value);
+            const type = form.elements.type.value;
+            const product = form.elements.product.value.trim();
+            const file = document.getElementById("m-file").files[0];
+            if (!bike || !product || !Number.isInteger(odo) || odo < 0) {
+                return showAlert("Enter valid vehicle, odometer, and product details.");
+            }
+            if (file && file.size > 10 * 1024 * 1024) {
+                return showAlert("Attachments must be 10 MB or smaller.");
             }
 
-            await supabaseClient.from('moto_logs').insert([{
-                user_id: user.id,
-                email: user.email,
-                bike: document.getElementById('m-bike').value,
-                odo: parseInt(document.getElementById('m-odo').value),
-                type: document.getElementById('m-type').value,
-                product: document.getElementById('m-product').value,
-                doc_url: url
-            }]);
-            
-            fetchData();
-        }
+            const button = document.getElementById("submit-button");
+            setBusy(button, true, "Committing...");
+            try {
+                let docPath = null;
+                if (file) {
+                    const extension = file.name.includes(".") ? file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") : "attachment";
+                    docPath = `logs/${currentSession.user.id}/${crypto.randomUUID()}.${extension}`;
+                    const { error: uploadError } = await supabaseClient.storage.from("maintenance").upload(docPath, file, {
+                        cacheControl: "3600",
+                        upsert: false
+                    });
+                    if (uploadError) throw uploadError;
+                }
+
+                const { error } = await supabaseClient.from("moto_logs").insert({
+                    user_id: currentSession.user.id,
+                    rider_name: currentSession.user.user_metadata.full_name || currentSession.user.email,
+                    bike,
+                    odo,
+                    type,
+                    product,
+                    doc_path: docPath
+                });
+                if (error) throw error;
+
+                form.reset();
+                await fetchData();
+            } catch (error) {
+                showAlert(error.message || "The maintenance log could not be saved.");
+            } finally {
+                setBusy(button, false);
+            }
+        });
 
         async function fetchData() {
-            const { data: logs } = await supabaseClient.from('moto_logs').select('*').order('created_at', { ascending: false });
-            render(logs);
+            if (!supabaseClient) return;
+            const { data, error } = await supabaseClient
+                .from("moto_logs")
+                .select("*")
+                .order("created_at", { ascending: false });
+            if (error) {
+                showAlert(error.message);
+                render([]);
+                return;
+            }
+            render(data || []);
+        }
+
+        function textCell(row, value, className = "") {
+            const cell = document.createElement("td");
+            cell.className = `p-4 ${className}`;
+            cell.textContent = value;
+            row.appendChild(cell);
+        }
+
+        async function openAttachment(path, button) {
+            if (!supabaseClient || !path) return;
+            button.disabled = true;
+            const { data, error } = await supabaseClient.storage.from("maintenance").createSignedUrl(path, 300);
+            button.disabled = false;
+            if (error) return showAlert(error.message);
+            window.open(data.signedUrl, "_blank", "noopener,noreferrer");
         }
 
         function render(logs) {
-            const list = document.getElementById('log-entries');
-            const statusGrid = document.getElementById('fleet-status-container');
-            list.innerHTML = ''; statusGrid.innerHTML = '';
-            
-            const fleet = {};
+            const list = document.getElementById("log-entries");
+            const statusGrid = document.getElementById("fleet-status-container");
+            list.replaceChildren();
+            statusGrid.replaceChildren();
 
-            logs.forEach(log => {
-                const date = new Date(log.created_at).toLocaleDateString();
-                list.innerHTML += `
-                    <tr class="border-b border-slate-800 hover:bg-slate-800/30 transition">
-                        <td class="p-4 text-slate-500">${date}</td>
-                        <td class="p-4 font-bold text-teal-400">${log.email.split('@')[0]}</td>
-                        <td class="p-4">${log.type}<br><span class="text-[10px] text-slate-500">${log.product}</span></td>
-                        <td class="p-4">${log.odo} KM</td>
-                        <td class="p-4">${log.doc_url ? `<a href="${log.doc_url}" target="_blank" class="text-xs underline text-slate-400">View Attachment</a>` : '--'}</td>
-                    </tr>`;
-                
-                if (!fleet[log.email]) fleet[log.email] = log;
-            });
+            if (!logs.length) {
+                const row = document.createElement("tr");
+                const cell = document.createElement("td");
+                cell.colSpan = 5;
+                cell.className = "p-8 text-center text-slate-500";
+                cell.textContent = "No maintenance records yet.";
+                row.appendChild(cell);
+                list.appendChild(row);
+            } else {
+                logs.forEach(log => {
+                    const row = document.createElement("tr");
+                    row.className = "border-b border-slate-800 hover:bg-slate-800/30 transition";
 
-            // Group readiness cards
-            Object.values(fleet).forEach(r => {
-                statusGrid.innerHTML += `
-                    <div class="glass-panel p-4 border-l-4 border-teal-500">
-                        <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">${r.bike}</p>
-                        <p class="text-lg font-bold">${r.email.split('@')[0].toUpperCase()}</p>
-                        <div class="flex justify-between items-center mt-2">
-                            <span class="status-badge bg-teal-900/40 text-teal-400">Ready</span>
-                            <span class="text-[10px] font-mono text-slate-500">${r.odo} KM</span>
-                        </div>
-                    </div>`;
-            });
+                    const date = log.created_at ? new Date(log.created_at).toLocaleString([], { dateStyle:"medium", timeStyle:"short" }) : "--";
+                    textCell(row, date, "text-slate-500");
+                    textCell(row, String(log.rider_name || "Unknown").split("@")[0], "font-bold text-teal-400");
+
+                    const typeCell = document.createElement("td");
+                    typeCell.className = "p-4";
+                    typeCell.appendChild(document.createTextNode(log.type || "--"));
+                    if (log.product) {
+                        const product = document.createElement("span");
+                        product.className = "block text-[10px] text-slate-500";
+                        product.textContent = log.product;
+                        typeCell.appendChild(product);
+                    }
+                    row.appendChild(typeCell);
+
+                    textCell(row, `${Number(log.odo ?? 0).toLocaleString()} KM`);
+                    const docCell = document.createElement("td");
+                    docCell.className = "p-4";
+                    if (log.doc_path) {
+                        const button = document.createElement("button");
+                        button.type = "button";
+                        button.className = "text-xs underline text-slate-400 hover:text-teal-400";
+                        button.textContent = "View attachment";
+                        button.addEventListener("click", () => openAttachment(log.doc_path, button));
+                        docCell.appendChild(button);
+                    } else {
+                        docCell.textContent = "--";
+                    }
+                    row.appendChild(docCell);
+                    list.appendChild(row);
+                });
+            }
+
+            const fleet = new Map();
+            for (const log of logs) {
+                const bike = String(log.bike || "Unknown vehicle");
+                if (!fleet.has(bike)) fleet.set(bike, log);
+            }
+            if (!fleet.size) {
+                const empty = document.createElement("p");
+                empty.className = "text-xs text-slate-500";
+                empty.textContent = "Fleet status will appear after the first log.";
+                statusGrid.appendChild(empty);
+            } else {
+                fleet.forEach(log => {
+                    const card = document.createElement("article");
+                    card.className = "glass-panel p-4 border-l-4 border-teal-500";
+                    const bike = document.createElement("p");
+                    bike.className = "text-[10px] font-bold text-slate-500 uppercase tracking-widest";
+                    bike.textContent = log.bike || "Unknown vehicle";
+                    const rider = document.createElement("p");
+                    rider.className = "text-lg font-bold";
+                    rider.textContent = String(log.rider_name || "Unknown").split("@")[0].toUpperCase();
+                    const footer = document.createElement("div");
+                    footer.className = "flex justify-between items-center mt-2";
+                    const status = document.createElement("span");
+                    status.className = "status-badge bg-teal-900/40 text-teal-400";
+                    status.textContent = "Logged";
+                    const odo = document.createElement("span");
+                    odo.className = "text-[10px] font-mono text-slate-500";
+                    odo.textContent = `${Number(log.odo ?? 0).toLocaleString()} KM`;
+                    footer.append(status, odo);
+                    card.append(bike, rider, footer);
+                    statusGrid.appendChild(card);
+                });
+            }
         }
-
-        checkAuth();
     </script>
 </body>
 </html>
